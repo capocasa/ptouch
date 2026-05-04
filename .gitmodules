@@ -1,0 +1,4 @@
+[submodule "vendor/ptouch-print"]
+	path = vendor/ptouch-print
+	url = ../../3/ptouch-print
+	branch = master
