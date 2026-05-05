@@ -1,15 +1,15 @@
 # Nim wrapper for libptouch (Brother P-Touch printers)
 
 # Compile the original C source and include the header directory.
-{.compile: "../vendor/ptouch-print/src/libptouch.c".}
-{.passC: "-I../vendor/ptouch-print/include".}
+{.compile: "vendor/ptouch-print/src/libptouch.c".}
+{.passC: "-Ivendor/ptouch-print/include".}
+
+when defined(freebsd):
+  {.passL: "-lusb".}
+else:
+  {.passL: "-lusb-1.0".}
 
 type
-  PtTapeInfo* = object
-    mm*: uint8          # Tape width in mm
-    px*: uint16         # Printing area in px
-    margins*: cdouble   # Default tape margins in mm
-
   PtDevInfoObj* {.importc: "struct _pt_dev_info", header: "ptouch.h".} = object
     vid*: cint
     pid*: cint
@@ -64,7 +64,7 @@ proc ptouch_get_max_lines*(ptdev: PtTouchDev, fontsize_px: cint): cint {.importc
 proc ptouch_page_flags*(ptdev: PtTouchDev, page_flags: uint8): cint {.importc, header: "ptouch.h".}
 proc ptouch_finalize*(ptdev: PtTouchDev, chain: cint): cint {.importc, header: "ptouch.h".}
 proc ptouch_getstatus*(ptdev: PtTouchDev, timeout: cint): cint {.importc, header: "ptouch.h".}
-proc ptouch_getmaxwidth*(ptdev: PtTouchDev): cint {.importc, header: "ptouch.h".}
+proc ptouch_getmaxwidth_legacy*(ptdev: PtTouchDev): cint {.importc: "ptouch_getmaxwidth", header: "ptouch.h".}
 proc ptouch_send_d460bt_magic*(ptdev: PtTouchDev): cint {.importc, header: "ptouch.h".}
 proc ptouch_send_d460bt_chain*(ptdev: PtTouchDev): cint {.importc, header: "ptouch.h".}
 proc ptouch_enable_packbits*(ptdev: PtTouchDev): cint {.importc, header: "ptouch.h".}
@@ -72,14 +72,20 @@ proc ptouch_info_cmd*(ptdev: PtTouchDev, size_x: cint): cint {.importc, header: 
 proc ptouch_send_precut_cmd*(ptdev: PtTouchDev, precut: cint): cint {.importc, header: "ptouch.h".}
 proc ptouch_rasterstart*(ptdev: PtTouchDev): cint {.importc, header: "ptouch.h".}
 proc ptouch_sendraster*(ptdev: PtTouchDev, data: ptr uint8, len: csize_t): cint {.importc, header: "ptouch.h".}
+proc ptouch_list_supported*() {.importc, header: "ptouch.h".}
+proc ptouch_rawstatus*(raw: ptr uint8) {.importc, header: "ptouch.h".}
 proc pt_mediatype*(media_type: uint8): cstring {.importc, header: "ptouch.h".}
 proc pt_tapecolor*(tape_color: uint8): cstring {.importc, header: "ptouch.h".}
 proc pt_textcolor*(text_color: uint8): cstring {.importc, header: "ptouch.h".}
 
-# Convenience wrapper to open a device and raise on failure.
+# Ergonomic wrappers.
+
 proc openDevice*(): PtTouchDev =
   var dev: PtTouchDev = nil
   if ptouch_open(dev) != 0:
     raise newException(OSError, "Failed to open PTouch device")
   return dev
 
+proc closeDevice*(ptdev: PtTouchDev) =
+  if ptouch_close(ptdev) != 0:
+    raise newException(OSError, "Failed to close PTouch device")

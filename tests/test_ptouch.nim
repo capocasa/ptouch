@@ -5,11 +5,10 @@ suite "ptouch wrapper basics":
   test "constants are accessible":
     check FLAG_NONE == 0
     check FLAG_RASTER_PACKBITS != 0
-    check AUTO_CUT == (1 shl 6)
+    check int(AUTO_CUT) == (1 shl 6)
 
   test "media type lookup":
     let res = pt_mediatype(0'u8)
-    # The function always returns a C string; ensure it is non‑null.
     check res != nil
 
   test "tape color strings":
@@ -20,8 +19,17 @@ suite "ptouch wrapper basics":
     check pt_textcolor(0x01'u8) == "White"
     check pt_textcolor(0x08'u8) == "Black"
 
+  test "list supported printers does not crash":
+    ptouch_list_supported()
+
+  test "raw status with dummy buffer does not crash":
+    var buf: array[32, uint8]
+    ptouch_rawstatus(addr buf[0])
+
   test "open device fails gracefully when no printer attached":
-    var dev: ptouch_dev = nil
-    # ptouch_open returns non‑zero on failure; we expect that here.
-    let rc = ptouch_open(dev)
-    check rc != 0
+    expect OSError:
+      discard openDevice()
+
+  test "close device on nil pointer fails":
+    expect OSError:
+      closeDevice(nil)

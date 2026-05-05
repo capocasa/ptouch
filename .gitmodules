@@ -1,4 +1,4 @@
 [submodule "vendor/ptouch-print"]
 	path = vendor/ptouch-print
-	url = ../../3/ptouch-print
+	url = https://git.familie-radermacher.ch/linux/ptouch-print.git
 	branch = master
